@@ -104,6 +104,7 @@ export default function align(markers = Markers): Transform {
 
   return ({ source, ...fields }: Block): Block => {
     w = source.reduce(getWidth(markers), { ...zeroWidth });
+    intoTags = false;
     return rewireSource({ ...fields, source: source.map(update) });
   };
 }

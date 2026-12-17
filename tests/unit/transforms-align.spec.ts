@@ -163,3 +163,21 @@ test('keep carriage returns', () => {
 
   expect(stringified).toEqual(expected);
 });
+
+test('reuse for multiple blocks', () => {
+  const source = `
+/**
+ * Description
+ * @tag {type} name description
+ */
+/**
+ * Description
+ * @tag {type} name description
+ */`.slice(1);
+  const transform = align();
+  const out = parse(source)
+    .map((block) => stringify(transform(block)))
+    .join('\n');
+
+  expect(out).toBe(source);
+});
