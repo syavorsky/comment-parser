@@ -41,9 +41,10 @@ export default function align(markers = Markers): Transform {
       tokens.type === '' &&
       tokens.description === '';
 
-    // dangling '*/'
-    if (tokens.end === markers.end && isEmpty) {
-      tokens.start = space(w.start + 1);
+    // dangling '*/', or an empty one-liner
+    if (tokens.end !== '' && isEmpty) {
+      const isOpening = tokens.delimiter === markers.start;
+      tokens.start = space(isOpening ? w.start : w.start + 1);
       return { ...line, tokens };
     }
 
@@ -71,17 +72,20 @@ export default function align(markers = Markers): Transform {
       name: false,
     };
 
+    // strip the whitespace on right, unless it separates the end marker
+    const trimEnd = (post: string) => (tokens.end === '' ? '' : post);
+
     if (tokens.description === '') {
       nothingAfter.name = true;
-      tokens.postName = '';
+      tokens.postName = trimEnd(tokens.postName);
 
       if (tokens.name === '') {
         nothingAfter.type = true;
-        tokens.postType = '';
+        tokens.postType = trimEnd(tokens.postType);
 
         if (tokens.type === '') {
           nothingAfter.tag = true;
-          tokens.postTag = '';
+          tokens.postTag = trimEnd(tokens.postTag);
 
           if (tokens.tag === '') {
             nothingAfter.delim = true;
