@@ -277,6 +277,25 @@ console.log(stringify(transform(parsed[0])))
  */
 ```
 
+`stringify` also accepts an array of `Line` items, so you can write only a part of the block, e.g. selected tags
+
+```js
+import { parse, stringify } from 'comment-parser'
+
+const [block] = parse(`
+/**
+ * Description
+ * @param {string} name the name parameter
+ * @returns {string} greeting
+ */`)
+
+const params = block.tags.filter(({ tag }) => tag === 'param')
+console.log(stringify(params.flatMap(({ source }) => source)))
+//  * @param {string} name the name parameter
+```
+
+The block markers are part of the lines too. The opening `/**` is not included above because it is not in the tag lines, and the closing `*/` belongs to the last tag.
+
 examples
 - [format comments](https://syavorsky.github.io/comment-parser/#stringify-formatting)
 
