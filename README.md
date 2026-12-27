@@ -219,4 +219,4 @@ examples
 
 ## Migrating from 0.x version
 
-Code of pre-1.0 version is forked into [0.x](https://github.com/syavorsky/comment-parser/tree/0.x) and will phase out eventually. Please file the issue if you find some previously existing functionality can't be achieved with 1.x API. Check out [migration notes](migrate-1.0.md).
+Code of the pre-1.0 version lives in the [0.x](https://github.com/syavorsky/comment-parser/tree/0.x) branch and is not maintained. There are no stream and file functions in 1.x, read the entire file first and then pass it to `parse`. Please file an issue if you find some previously existing functionality can't be achieved with 1.x API.
