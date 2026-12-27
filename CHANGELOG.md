@@ -1,5 +1,12 @@
 # v1.4.1
 
+## 1.4.12
+
+### Patch Changes
+
+- c1dd366: Keep the space before `*/` and don't shift empty one-line blocks in `align()`
+- ab98e90: Reset `align()` and `indent()` state for each block, so a transform can be reused across blocks
+
 ## 1.4.11
 
 ### Patch Changes
