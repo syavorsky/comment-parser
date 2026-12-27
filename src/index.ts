@@ -11,6 +11,7 @@ import { flow as flowTransform } from './transforms/index.js';
 import { rewireSpecs, rewireSource, seedBlock, seedTokens } from './util.js';
 
 export * from './primitives.js';
+export type { Options } from './parser/index.js';
 
 export function parse(source: string, options: Partial<ParserOptions> = {}) {
   return getParser(options)(source);
