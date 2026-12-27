@@ -21,7 +21,7 @@ export type Spacing = 'compact' | 'preserve' | Joiner;
  */
 export default function descriptionTokenizer(
   spacing: Spacing = 'compact',
-  markers = Markers
+  markers: BlockMarkers = Markers
 ): Tokenizer {
   const join = getJoiner(spacing);
   return (spec: Spec): Spec => {
