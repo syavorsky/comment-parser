@@ -181,3 +181,25 @@ test('reuse for multiple blocks', () => {
 
   expect(out).toBe(source);
 });
+
+test.each([
+  ['tag', '  /** @tag */'],
+  ['type', '  /** @tag {type} */'],
+  ['name', '  /** @tag {type} name */'],
+  ['name, no space', '  /** @tag {type} name*/'],
+  ['same line close', '  /**\n   * @tag {type} name */'],
+])('keep space before the end marker - %s', (_, source) => {
+  const out = stringify(align()(parse(source)[0]));
+
+  expect(out).toBe(source);
+});
+
+test.each([
+  ['empty one-liner', '  /** */'],
+  ['empty one-liner, space after', '  /** */ '],
+  ['space after', '  /**\n   * description\n   */ '],
+])('keep end marker position - %s', (_, source) => {
+  const out = stringify(align()(parse(source)[0]));
+
+  expect(out).toBe(source);
+});
