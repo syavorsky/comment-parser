@@ -20,7 +20,29 @@ In the new parser all original spacing is kept along with comment lines in `.sou
 
 - `spacing: "compact"` lines concatenated with a single space and no line breaks
 - `spacing: "preserve"` keeps line breaks and space around as is. Indentation space counts from `*` delimiter or from the start of the line if the delimiter is omitted
-- `spacing: (lines: Line[]) => string` completely freeform joining strategy, since all original spacing can be accessed, there is no limit to how this can be implemented. See [primitives.ts](./src/primitives.ts) and [spacer.ts](./src/parser/spacer.ts)
+
+For a completely freeform strategy, pass a function `(lines: Line[]) => string` to the description tokenizer. All original spacing can be accessed, so there is no limit to how this can be implemented. See [primitives.ts](./src/primitives.ts) and [tokenizers/description.ts](./src/parser/tokenizers/description.ts)
+
+```js
+import { parse, tokenizers } from 'comment-parser'
+
+const join = (lines) =>
+  lines
+    .map(({ tokens }) => tokens.description.trim())
+    .filter((description) => description !== '')
+    .join(' / ')
+
+parse(source, {
+  tokenizers: [
+    tokenizers.tag(),
+    tokenizers.type(),
+    tokenizers.name(),
+    tokenizers.description(join),
+  ],
+})
+```
+
+This applies to the tag descriptions. The block description follows the `spacing` option
 
 ### `join: string | number | boolean`
 
@@ -33,7 +55,7 @@ In the new parser all original spacing is kept along with comment lines in `.sou
 >
 > Note that if a multi-line comment has lines that start with a star, these will be appended with initial whitespace as is and with newlines regardless of the join setting.
 
-See the `spacing` option above, all the variations can be fine-tunned with `spacing: (lines: Line[]) => string`
+See the `spacing` option above, all the variations can be fine-tuned with a custom function passed to the description tokenizer
 
 ### `fence: string | RegExp | ((source: string) => boolean)`
 
@@ -41,12 +63,12 @@ See the `spacing` option above, all the variations can be fine-tunned with `spac
 >
 > If set to a function, it should return true to toggle fenced state; upon returning true the first time, this will prevent subsequent lines from being interpreted as starting a new jsdoc tag until such time as the function returns true again to indicate that the state has toggled back.
 
-This is mostly kept the same
+This is mostly kept the same, but regular expressions are not supported anymore
 
-**New optoins:**
+**New options:**
 
 - ```` fence: '```' ```` same as 0.x
-- `fencer: (source: string) => boolean` same as 0.x, see [parser/block-parser.ts](./src/parser/block-parser.ts)
+- `fence: (source: string) => boolean` same as 0.x, but the `Options` type allows only a string, so TypeScript needs a cast, see [parser/block-parser.ts](./src/parser/block-parser.ts)
 
 ### `parsers: Parser[]`
 
@@ -55,16 +77,16 @@ This is mostly kept the same
 
 **New options:**
 
-- `tokenizers: []Tokenizer` is a list of functions extracting the `tag`, `type`, `name` and `description` tokens from this string. See [parser/spec-parser.ts](./src/parser/spec-parser.ts) and [primitives.ts](./src/primitives.ts)
+- `tokenizers: Tokenizer[]` is a list of functions extracting the `tag`, `type`, `name` and `description` tokens from this string. See [parser/spec-parser.ts](./src/parser/spec-parser.ts) and [primitives.ts](./src/primitives.ts)
 
 Default tokenizers chain is
 
 ```js
 [
   tagTokenizer(),
-  typeTokenizer(),
+  typeTokenizer(spacing),
   nameTokenizer(),
-  descriptionTokenizer(getSpacer(spacing)),
+  descriptionTokenizer(spacing),
 ]
 ```
 
@@ -92,14 +114,34 @@ chain starts with blank `Spec` and each tokenizer fulfills a piece using `.sourc
 > One may also convert comment-parser JSON structures back into strings using the stringify method (stringify(o: (object|Array) [, opts: object]): string).
 > ...
 
-Stringifier config follows the same strategy – a couple of common cases, and freeform formatter as a fallback
+`stringify` takes a single block, has no options, and re-assembles the source with original spacing and delimiters preserved. To change the formatting, apply transforms to the block first
 
-**New Options:**
+**New options:**
 
-- `format: "none"` re-assembles the source with original spacing and delimiters preserved
-- `format: "align"` aligns tag, name, type, and descriptions into fixed-width columns
-- `format: (tokens: Tokens) => string[]` do what you like, resulting lines will be concatenated into the output. Despite the simple interface, this can be turned into a complex stateful formatter, see `"align"` implementation in [transforms/align.ts](./src/transforms/align.ts)
+- `transforms.indent(n)` replaces the `indent` option
+- `transforms.align()` aligns tag, name, type, and descriptions into fixed-width columns
+- `transforms.crlf('LF' | 'CRLF')` changes line endings
+- `transforms.flow(...)` combines several transforms into one
+- `(block: Block) => Block` do what you like, any function like this is a transform, see the `align` implementation in [transforms/align.ts](./src/transforms/align.ts)
+
+```js
+import { parse, stringify, transforms } from 'comment-parser'
+
+const { flow, align, indent } = transforms
+const format = flow(align(), indent(2))
+
+parse(source)
+  .map((block) => stringify(format(block)))
+  .join('\n')
+```
 
 ## Stream
 
-Work in progress
+**Removed** There are no `parse.file()` and `parse.stream()` in 1.x. Read the entire file first and then parse it
+
+```js
+import { readFile } from 'node:fs/promises'
+import { parse } from 'comment-parser'
+
+const blocks = parse(await readFile('path/to/file.js', 'utf8'))
+```
