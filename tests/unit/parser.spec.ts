@@ -401,6 +401,16 @@ test('tag with type, name and description on subsequent lines', () => {
   ]);
 });
 
+test('`spacing: preserve` with custom markers', () => {
+  const markers = { start: '##', nostart: '###', delim: '#', end: '##' };
+  const [block] = getParser({ spacing: 'preserve', markers })(
+    '##\n # desc\n # @a {b} c d\n #   e\n##'
+  );
+
+  expect(block.description).toBe('desc');
+  expect(block.tags[0].description).toBe('d\n  e');
+});
+
 test('no source cloning', () => {
   const parsed = getParser()(`
   /**

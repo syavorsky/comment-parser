@@ -35,7 +35,7 @@ export default function getParser({
     tokenizeTag(),
     tokenizeType(spacing),
     tokenizeName(),
-    tokenizeDescription(spacing),
+    tokenizeDescription(spacing, markers),
   ],
 }: Partial<Options> = {}): Parser {
   if (startLine < 0 || startLine % 1 > 0) throw new Error('Invalid startLine');
