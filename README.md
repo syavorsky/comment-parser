@@ -162,7 +162,10 @@ interface Options {
   // escaping chars sequence marking wrapped content literal for the parser
   fence: string;
   // block and comment description compaction strategy
-  spacing: 'compact' | 'preserve';
+  // compact - join the lines into a single one
+  // preserve - keep line breaks and whitespace as is
+  // dedent - keep line breaks, remove the common indentation and blank lines around
+  spacing: 'compact' | 'preserve' | 'dedent';
   // comment block markers
   markers: BlockMarkers;
   // tokenizer functions extracting name, type, and description out of tag, see Tokenizer

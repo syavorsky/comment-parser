@@ -10,8 +10,9 @@ export type Joiner = (lines: Line[], markers?: BlockMarkers) => string;
  * Shortcut for standard Joiners
  * compact - strip surrounding whitespace and concat lines using a single string
  * preserve - preserves original whitespace and line breaks as is
+ * dedent - same as preserve, but strips the common indentation and the blank lines around
  */
-export type Spacing = 'compact' | 'preserve' | Joiner;
+export type Spacing = 'compact' | 'preserve' | 'dedent' | Joiner;
 
 /**
  * Makes no changes to `spec.lines[].tokens` but joins them into `spec.description`
@@ -33,6 +34,7 @@ export default function descriptionTokenizer(
 export function getJoiner(spacing: Spacing): Joiner {
   if (spacing === 'compact') return compactJoiner;
   if (spacing === 'preserve') return preserveJoiner;
+  if (spacing === 'dedent') return dedentJoiner;
 
   return spacing;
 }
@@ -51,11 +53,9 @@ const getDescription = ({ tokens }: Line) =>
   (tokens.delimiter === '' ? tokens.start : tokens.postDelimiter.slice(1)) +
   tokens.description;
 
-function preserveJoiner(
-  lines: Line[],
-  markers: BlockMarkers = Markers
-): string {
-  if (lines.length === 0) return '';
+// lines holding the description, with no empty opening and closing ones
+function getDescriptionLines(lines: Line[], markers: BlockMarkers): Line[] {
+  if (lines.length === 0) return lines;
 
   // skip the opening line with no description
   if (
@@ -75,7 +75,36 @@ function preserveJoiner(
     lines = lines.slice(0, -1);
 
   // description starts at the last line of type definition
-  lines = lines.slice(lines.reduce(lineNo, 0));
+  return lines.slice(lines.reduce(lineNo, 0));
+}
 
-  return lines.map(getDescription).join('\n');
+function preserveJoiner(
+  lines: Line[],
+  markers: BlockMarkers = Markers
+): string {
+  return getDescriptionLines(lines, markers).map(getDescription).join('\n');
+}
+
+function dedentJoiner(lines: Line[], markers: BlockMarkers = Markers): string {
+  // text following the opening marker, tag, type, or name has no indentation of its own
+  const isInline = ({ tokens }: Line) =>
+    tokens.delimiter === markers.start ||
+    tokens.tag + tokens.type + tokens.name !== '';
+
+  const parts = getDescriptionLines(lines, markers).map((line) => {
+    const text = getDescription(line);
+    return isInline(line)
+      ? { text: text.trimStart(), isInline: true }
+      : { text, isInline: false };
+  });
+
+  const indent = parts
+    .filter(({ text, isInline }) => !isInline && text.trim() !== '')
+    .reduce((min, { text }) => Math.min(min, text.search(/\S/)), Infinity);
+
+  return parts
+    .map(({ text, isInline }) => (isInline ? text : text.slice(indent)))
+    .join('\n')
+    .replace(/^\s*\n/, '')
+    .trimEnd();
 }
