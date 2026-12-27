@@ -50,9 +50,9 @@ function parse_spacing(source, parse, stringify, transforms) {
   // parse(source, {spacing: 'compact'}) -- default
   // parse(source, {spacing: 'preserve'}) -- preserve spaces and line breaks
   // parse(source, {spacing: lines => lines
-  //   .map(tokens => tokens.description.trim())
+  //   .map(({ tokens }) => tokens.description.trim())
   //   .filter(description => description !== '')
-  //   .join(' ');
+  //   .join(' ')
   // }) -- mimic 'compact' implementation
 
   /**

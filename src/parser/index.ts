@@ -9,6 +9,7 @@ import tokenizeType from './tokenizers/type.js';
 import tokenizeName from './tokenizers/name.js';
 import tokenizeDescription, {
   getJoiner as getDescriptionJoiner,
+  Joiner as DescriptionJoiner,
 } from './tokenizers/description.js';
 
 export interface Options {
@@ -17,7 +18,8 @@ export interface Options {
   // escaping chars sequence marking wrapped content literal for the parser
   fence: string;
   // block and comment description compaction strategy
-  spacing: 'compact' | 'preserve' | 'dedent';
+  // a function applies to descriptions only, types are compacted then
+  spacing: 'compact' | 'preserve' | 'dedent' | DescriptionJoiner;
   // comment description markers
   markers: BlockMarkers;
   // tokenizer functions extracting name, type, and description out of tag, see Tokenizer
@@ -33,7 +35,7 @@ export default function getParser({
   markers = Markers,
   tokenizers = [
     tokenizeTag(),
-    tokenizeType(spacing),
+    tokenizeType(typeof spacing === 'function' ? 'compact' : spacing),
     tokenizeName(),
     tokenizeDescription(spacing, markers),
   ],

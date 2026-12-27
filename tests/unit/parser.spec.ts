@@ -268,6 +268,24 @@ test('tag with name and description on second line', () => {
   ]);
 });
 
+test('`spacing` function applies to descriptions only', () => {
+  const [block] = getParser({
+    spacing: (lines) =>
+      lines
+        .map(({ tokens }) => tokens.description.trim())
+        .filter((description) => description !== '')
+        .join('|'),
+  })(
+    '/**\n * one\n * two\n * @a {function(\n *   b\n * )} c three\n *   four\n */'
+  );
+
+  expect(block.description).toBe('one|two');
+  expect(block.tags[0].type).toBe('function(b)');
+  expect(block.tags[0].name).toBe('c');
+  expect(block.tags[0].description).toBe('three|four');
+  expect(block.problems).toEqual([]);
+});
+
 describe('`spacing: dedent`', () => {
   const parse = (...lines: string[]) =>
     getParser({ spacing: 'dedent' })(lines.join('\n'))[0];

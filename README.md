@@ -165,7 +165,8 @@ interface Options {
   // compact - join the lines into a single one
   // preserve - keep line breaks and whitespace as is
   // dedent - keep line breaks, remove the common indentation and blank lines around
-  spacing: 'compact' | 'preserve' | 'dedent';
+  // function - join the description lines your own way, types are compacted
+  spacing: 'compact' | 'preserve' | 'dedent' | ((lines: Line[]) => string);
   // comment block markers
   markers: BlockMarkers;
   // tokenizer functions extracting name, type, and description out of tag, see Tokenizer
