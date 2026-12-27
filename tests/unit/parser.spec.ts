@@ -1,3 +1,4 @@
+import getStringifier from '../../src/stringifier/index.js';
 import getParser from '../../src/parser/index.js';
 import { seedTokens } from '../../src/util.js';
 
@@ -529,4 +530,74 @@ test.each([
   ['float', 1.5],
 ])('invalid start line - %s', (name, startLine) => {
   expect(() => getParser({ startLine })).toThrow('Invalid startLine');
+});
+
+describe('blocks sharing a line', () => {
+  const stringify = getStringifier();
+  const summary = (source: string, options = {}) =>
+    getParser(options)(source).map((block) => [
+      block.source.map(({ number }) => number),
+      stringify(block),
+      block.description,
+      block.tags.map(({ tag, type, name }) => [tag, type, name]),
+    ]);
+
+  test('adjacent blocks', () => {
+    expect(summary('/** a *//** @b {c} d */ /** e */')).toEqual([
+      [[0], '/** a */', 'a', []],
+      [[0], '/** @b {c} d */', '', [['b', 'c', 'd']]],
+      [[0], ' /** e */', 'e', []],
+    ]);
+  });
+
+  test('multi-line block opens and closes next to the others', () => {
+    expect(
+      summary('/** a *//**\n * b\n * @c {d} e\n *//** f */\n/** g */')
+    ).toEqual([
+      [[0], '/** a */', 'a', []],
+      [[0, 1, 2, 3], '/**\n * b\n * @c {d} e\n */', 'b', [['c', 'd', 'e']]],
+      [[3], '/** f */', 'f', []],
+      [[4], '/** g */', 'g', []],
+    ]);
+  });
+
+  test('code after the block', () => {
+    expect(
+      summary('/** @type {x} */ const a = 1;\nfoo();\n/** b */', {
+        startLine: 5,
+      })
+    ).toEqual([
+      [[5], '/** @type {x} */', '', [['type', 'x', '']]],
+      [[7], '/** b */', 'b', []],
+    ]);
+  });
+
+  test('blocks and comments following something else are ignored', () => {
+    expect(
+      summary('/** a */ b /** c */\n/** d *//* e */\nf(/** g */ h)\n/** i */')
+    ).toEqual([
+      [[0], '/** a */', 'a', []],
+      [[1], '/** d */', 'd', []],
+      [[3], '/** i */', 'i', []],
+    ]);
+  });
+
+  test('line source matches the tokens', () => {
+    const blocks = getParser()('/** a */ /** b */  \r\n/** c */ d\r\n');
+    expect(blocks.map(({ source }) => source[0].source)).toEqual([
+      '/** a */',
+      ' /** b */  \r',
+      '/** c */',
+    ]);
+    blocks.forEach((block) =>
+      expect(stringify(block)).toBe(block.source[0].source)
+    );
+  });
+
+  test('same start and end markers close at the end of line only', () => {
+    const markers = { start: '##', nostart: '###', delim: '#', end: '##' };
+    expect(summary('##\n # a ## b\n##', { markers })).toEqual([
+      [[0, 1, 2], '##\n # a ## b\n##', 'a ## b', []],
+    ]);
+  });
 });
