@@ -1,6 +1,7 @@
-import { Block, Tokens } from '../primitives.js';
+import { Block, Line, Tokens } from '../primitives.js';
 
-export type Stringifier = (block: Block) => string;
+/** Takes either the entire block or any set of lines, e.g. `Spec.source` */
+export type Stringifier = (source: Block | Line[]) => string;
 
 function join(tokens: Tokens): string {
   return (
@@ -20,6 +21,8 @@ function join(tokens: Tokens): string {
 }
 
 export default function getStringifier(): Stringifier {
-  return (block: Block): string =>
-    block.source.map(({ tokens }) => join(tokens)).join('\n');
+  return (source: Block | Line[]): string =>
+    (Array.isArray(source) ? source : source.source)
+      .map(({ tokens }) => join(tokens))
+      .join('\n');
 }

@@ -1345,3 +1345,49 @@ test('no type with comment syntax - should not parse as name', () => {
     })
   );
 });
+
+test.each([
+  ['`[`', '`[`', '', ''],
+  ["'['", "'['", '', ''],
+  ["']' closing bracket", "']'", ' ', 'closing bracket'],
+  ['`[ (` two characters', '`[ (`', ' ', 'two characters'],
+])('quoted name with unpaired bracket: %s', (source, name, postName, rest) => {
+  const line = { number: 1, source: '...' };
+
+  expect(
+    tokenize(
+      seedSpec({
+        source: [{ ...line, tokens: seedTokens({ description: source }) }],
+      })
+    )
+  ).toEqual(
+    seedSpec({
+      name,
+      source: [
+        { ...line, tokens: seedTokens({ name, postName, description: rest }) },
+      ],
+    })
+  );
+});
+
+test.each(["'[", '`[ open quote', "'['name"])(
+  'unpaired bracket without a quoted name: %s',
+  (source) => {
+    const { name, problems } = tokenize(
+      seedSpec({
+        source: [
+          {
+            number: 1,
+            source: '...',
+            tokens: seedTokens({ description: source }),
+          },
+        ],
+      })
+    );
+
+    expect(name).toBe('');
+    expect(problems.map(({ code }) => code)).toEqual([
+      'spec:name:unpaired-brackets',
+    ]);
+  }
+);

@@ -6,7 +6,17 @@ export interface Options {
   markers: BlockMarkers;
 }
 
-export type Parser = (source: string) => Line[] | null;
+export interface Parser {
+  /**
+   * Takes the source line by line, returns the block lines once the block is closed.
+   * The `source` of the closing line ends where the block does
+   */
+  (source: string): Line[] | null;
+  /**
+   * Takes the rest of the line the last block was closed at, keeps the line number
+   */
+  remainder(source: string): Line[] | null;
+}
 
 // end marker overlaps the start marker, e.g. "/**/" is an empty plain comment
 const isEmptyComment = (source: string, markers: BlockMarkers) => {
@@ -22,7 +32,11 @@ export default function getParser({
   let block: Line[] | null = null;
   let num = startLine;
 
-  return function parseSource(source: string): Line[] | null {
+  // if the end marker may be a part of the start one, there is no way to tell if it closes
+  // the block or belongs to the text, so it has to be the last thing in the line
+  const isEndAmbiguous = markers.start.includes(markers.end);
+
+  function parseSource(source: string): Line[] | null {
     let rest = source;
     const tokens: Tokens = seedTokens();
 
@@ -44,6 +58,17 @@ export default function getParser({
     if (block === null) {
       num++;
       return null;
+    }
+
+    if (!isEndAmbiguous) {
+      const end = rest.indexOf(markers.end);
+      const after = end === -1 ? '' : rest.slice(end + markers.end.length);
+      // leave out everything following the block
+      if (after.trim() !== '') {
+        rest = rest.slice(0, -after.length);
+        source = source.slice(0, -(after + tokens.lineEnd).length);
+        tokens.lineEnd = '';
+      }
     }
 
     const isClosed = rest.trimEnd().endsWith(markers.end);
@@ -75,5 +100,12 @@ export default function getParser({
     }
 
     return null;
+  }
+
+  parseSource.remainder = (source: string) => {
+    num--;
+    return parseSource(source);
   };
+
+  return parseSource;
 }

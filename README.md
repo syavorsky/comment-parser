@@ -23,7 +23,7 @@ Lib mainly provides two pieces [Parser](#Parser) and [Stringifier](#Stringifier)
 Let's go over string parsing:
 
 ```js
-import { parse } from 'comment-parser/parser/index.js'
+import { parse } from 'comment-parser'
 
 const source = `
 /**
@@ -141,7 +141,9 @@ The result is an array of Block objects, see the full output on the [playground]
       // description is basicaly rest of the line
       description: "",
       // closing */ marker if present
-      end: ""
+      end: "",
+      // carriage return "\r" if the source has CRLF line endings, otherwise ''
+      lineEnd: ""
     }
   }, ... ],
   // problems occured while parsing the block
@@ -164,16 +166,79 @@ interface Options {
   // preserve - keep line breaks and whitespace as is
   // dedent - keep line breaks, remove the common indentation and blank lines around
   spacing: 'compact' | 'preserve' | 'dedent';
+  // comment block markers
+  markers: BlockMarkers;
   // tokenizer functions extracting name, type, and description out of tag, see Tokenizer
   tokenizers: Tokenizer[];
 }
 ```
+
+#### markers
+
+By default, only `/** */` blocks are parsed. Set `markers` to parse other comment styles. All four fields are required.
+
+```js
+import { parse } from 'comment-parser'
+
+const source = `
+##
+ # Description may go
+ # over multiple lines followed by @tags
+ # @param {string} name the name parameter
+##`
+
+const parsed = parse(source, {
+  markers: {
+    start: '##', // opens the block
+    nostart: '###', // looks like the start marker, but does not open the block
+    delim: '#', // starts each line within the block
+    end: '##' // closes the block
+  }
+})
+```
+
+#### tokenizers
+
+A tokenizer is a function `(spec: Spec) => Spec`. Each tag goes through the list of tokenizers, and each of them moves its part of the text from `tokens.description` to the corresponding token. The default list is
+
+```js
+import { tokenizers } from 'comment-parser'
+
+const defaults = [
+  tokenizers.tag(),
+  tokenizers.type('compact'), // same as options.spacing
+  tokenizers.name(),
+  tokenizers.description('compact') // same as options.spacing
+]
+```
+
+Remove, reorder, or replace the items to change how tags are parsed. For example, `@return` and `@returns` have no name, so the name tokenizer has to skip them:
+
+```js
+import { parse, tokenizers } from 'comment-parser'
+
+const { tag, type, name, description } = tokenizers
+
+const parseName = name()
+const nameUnlessReturn = (spec) =>
+  ['return', 'returns'].includes(spec.tag) ? spec : parseName(spec)
+
+const parsed = parse('/** @return {number} Error code */', {
+  tokenizers: [tag(), type(), nameUnlessReturn, description()]
+})
+
+// parsed[0].tags[0].name === ''
+// parsed[0].tags[0].description === 'Error code'
+```
+
+Tokenizers can also be imported one by one, e.g. `import tag from 'comment-parser/parser/tokenizers/tag'`
 
 examples
 - [default config](https://syavorsky.github.io/comment-parser/#parse-defaults)
 - [line numbers control](https://syavorsky.github.io/comment-parser/#parse-line-numbering)
 - [description spacing](https://syavorsky.github.io/comment-parser/#parse-spacing)
 - [escaping](https://syavorsky.github.io/comment-parser/#parse-escaping)
+- [advanced parsing with custom tokenizers](https://syavorsky.github.io/comment-parser/#parse-advanced-parsing)
 - [explore the origin source](https://syavorsky.github.io/comment-parser/#parse-source-exploration)
 
 [suggest more examples](https://github.com/syavorsky/comment-parser/issues/new?title=example+suggestion%3A+...&labels=example,parser)
@@ -215,6 +280,25 @@ console.log(stringify(transform(parsed[0])))
  */
 ```
 
+`stringify` also accepts an array of `Line` items, so you can write only a part of the block, e.g. selected tags
+
+```js
+import { parse, stringify } from 'comment-parser'
+
+const [block] = parse(`
+/**
+ * Description
+ * @param {string} name the name parameter
+ * @returns {string} greeting
+ */`)
+
+const params = block.tags.filter(({ tag }) => tag === 'param')
+console.log(stringify(params.flatMap(({ source }) => source)))
+//  * @param {string} name the name parameter
+```
+
+The block markers are part of the lines too. The opening `/**` is not included above because it is not in the tag lines, and the closing `*/` belongs to the last tag.
+
 examples
 - [format comments](https://syavorsky.github.io/comment-parser/#stringify-formatting)
 
@@ -222,4 +306,4 @@ examples
 
 ## Migrating from 0.x version
 
-Code of pre-1.0 version is forked into [0.x](https://github.com/syavorsky/comment-parser/tree/0.x) and will phase out eventually. Please file the issue if you find some previously existing functionality can't be achieved with 1.x API. Check out [migration notes](migrate-1.0.md).
+Code of the pre-1.0 version lives in the [0.x](https://github.com/syavorsky/comment-parser/tree/0.x) branch and is not maintained. There are no stream and file functions in 1.x, read the entire file first and then pass it to `parse`. Please file an issue if you find some previously existing functionality can't be achieved with 1.x API.

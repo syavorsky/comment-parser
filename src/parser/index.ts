@@ -35,7 +35,7 @@ export default function getParser({
     tokenizeTag(),
     tokenizeType(spacing),
     tokenizeName(),
-    tokenizeDescription(spacing),
+    tokenizeDescription(spacing, markers),
   ],
 }: Partial<Options> = {}): Parser {
   if (startLine < 0 || startLine % 1 > 0) throw new Error('Invalid startLine');
@@ -47,11 +47,7 @@ export default function getParser({
 
   return function (source: string): Block[] {
     const blocks: Block[] = [];
-    for (const line of splitLines(source)) {
-      const lines = parseSource(line);
-
-      if (lines === null) continue;
-
+    const addBlock = (lines: Line[]) => {
       const sections = parseBlock(lines);
       const specs = sections.slice(1).map(parseSpec);
 
@@ -64,6 +60,18 @@ export default function getParser({
           []
         ),
       });
+    };
+
+    for (const line of splitLines(source)) {
+      let rest = line;
+      let lines = parseSource(rest);
+
+      // there may be more blocks in the same line
+      while (lines !== null) {
+        addBlock(lines);
+        rest = rest.slice(lines[lines.length - 1].source.length);
+        lines = rest === '' ? null : parseSource.remainder(rest);
+      }
     }
     return blocks;
   };
