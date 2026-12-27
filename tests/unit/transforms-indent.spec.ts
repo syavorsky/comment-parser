@@ -93,3 +93,27 @@ test('block source clonning', () => {
   parsed[0].source[0].tokens.description = 'test';
   expect(block.source[0].tokens.description).toBe('Description ');
 });
+
+test('reuse for multiple blocks', () => {
+  const source = `
+    /**
+     * Description
+     */
+/**
+ * Description
+ */`.slice(1);
+
+  const expected = `
+  /**
+   * Description
+   */
+  /**
+   * Description
+   */`.slice(1);
+
+  const transform = indent(2);
+  const out = getParser()(source)
+    .map((block) => getStringifier()(transform(block)))
+    .join('\n');
+  expect(out).toBe(expected);
+});

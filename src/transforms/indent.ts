@@ -9,7 +9,7 @@ const push = (offset: number) => {
 };
 
 export default function indent(pos: number): Transform {
-  let shift: (string: string) => string;
+  let shift: ((string: string) => string) | undefined;
   const pad = (start: string) => {
     if (shift === undefined) {
       const offset = pos - start.length;
@@ -23,6 +23,8 @@ export default function indent(pos: number): Transform {
     tokens: { ...line.tokens, start: pad(line.tokens.start) },
   });
 
-  return ({ source, ...fields }: Block): Block =>
-    rewireSource({ ...fields, source: source.map(update) });
+  return ({ source, ...fields }: Block): Block => {
+    shift = undefined;
+    return rewireSource({ ...fields, source: source.map(update) });
+  };
 }
