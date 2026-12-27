@@ -36,6 +36,9 @@ const scanName = (source: string, skipQuotes: boolean) => {
   return quote === undefined ? { name, brackets } : undefined;
 };
 
+// quoted literal, e.g. '[' or `[`, followed by a space or the end of the line
+const QUOTED_NAME = /^(['`]).*?\1(?=\s|$)/;
+
 /**
  * Splits remaining `spec.lines[].tokens.description` into `name` and `descriptions` tokens,
  * and populates the `spec.name`
@@ -86,16 +89,20 @@ export default function nameTokenizer(): Tokenizer {
     const quoted = scanName(source, true);
     const scanned = quoted?.brackets === 0 ? quoted : scanName(source, false)!;
     let name = scanned.name;
-    const brackets = scanned.brackets;
 
-    if (brackets !== 0) {
-      spec.problems.push({
-        code: 'spec:name:unpaired-brackets',
-        message: 'unpaired brackets',
-        line: spec.source[0].number,
-        critical: true,
-      });
-      return spec;
+    if (scanned.brackets !== 0) {
+      // brackets are plain characters if the name is a quoted literal
+      const literal = source.match(QUOTED_NAME);
+      if (literal) name = literal[0];
+      else {
+        spec.problems.push({
+          code: 'spec:name:unpaired-brackets',
+          message: 'unpaired brackets',
+          line: spec.source[0].number,
+          critical: true,
+        });
+        return spec;
+      }
     }
 
     const nameToken = name;
