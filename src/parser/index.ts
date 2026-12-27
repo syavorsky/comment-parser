@@ -17,7 +17,7 @@ export interface Options {
   // escaping chars sequence marking wrapped content literal for the parser
   fence: string;
   // block and comment description compaction strategy
-  spacing: 'compact' | 'preserve';
+  spacing: 'compact' | 'preserve' | 'dedent';
   // comment description markers
   markers: BlockMarkers;
   // tokenizer functions extracting name, type, and description out of tag, see Tokenizer

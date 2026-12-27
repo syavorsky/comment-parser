@@ -267,6 +267,90 @@ test('tag with name and description on second line', () => {
   ]);
 });
 
+describe('`spacing: dedent`', () => {
+  const parse = (...lines: string[]) =>
+    getParser({ spacing: 'dedent' })(lines.join('\n'))[0];
+
+  test('fenced code in a tag description', () => {
+    const { tags } = parse(
+      '/**',
+      ' * @fires {CustomEvent<{ a: B }>} copied',
+      ' *        Fires when copied.',
+      ' *',
+      ' *        ```js',
+      ' *        detail: {',
+      ' *          url: string',
+      ' *        }',
+      ' *        ```',
+      ' *',
+      ' */'
+    );
+    expect(tags[0].description).toBe(
+      [
+        'Fires when copied.',
+        '',
+        '```js',
+        'detail: {',
+        '  url: string',
+        '}',
+        '```',
+      ].join('\n')
+    );
+  });
+
+  test('text next to the tag does not count as indentation', () => {
+    const { tags } = parse(
+      '/**',
+      ' * @a {b} c   one',
+      ' *     two',
+      ' *       three',
+      ' * @d {e}',
+      ' *   f one',
+      ' *     two',
+      ' */'
+    );
+    expect(tags.map(({ description }) => description)).toEqual([
+      'one\ntwo\n  three',
+      'one\ntwo',
+    ]);
+  });
+
+  test('block description', () => {
+    expect(
+      parse('/**', ' *', ' *    one', ' *      two', ' *', ' *    three', ' */')
+        .description
+    ).toBe('one\n  two\n\nthree');
+    expect(parse('/**   one', ' *   two', ' *     three */').description).toBe(
+      'one\ntwo\n  three'
+    );
+  });
+
+  test('no delimiters', () => {
+    expect(parse('/**', '    one', '      two', '*/').description).toBe(
+      'one\n  two'
+    );
+  });
+
+  test('multi-line type', () => {
+    const { tags } = parse(
+      '/**',
+      ' * @a {function(',
+      ' *   number',
+      ' * )} b one',
+      ' *   two',
+      ' */'
+    );
+    expect(tags[0].type).toBe('function(\n  number\n)');
+    expect(tags[0].description).toBe('one\ntwo');
+  });
+
+  test('nothing to describe', () => {
+    const block = parse('/**', ' *', ' * @a', ' */');
+    expect(block.description).toBe('');
+    expect(block.tags[0].description).toBe('');
+  });
+});
+
 test('tag with type, name and description on subsequent lines', () => {
   const parsed = getParser()(`
   /**
