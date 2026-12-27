@@ -1,5 +1,21 @@
 # v1.4.1
 
+## 1.5.0
+
+### Minor Changes
+
+- f7a273a: Close a block at the first end marker, even if something follows it in the same line, and parse blocks that immediately follow each other, e.g. `/** a */ /** b */`.
+- dc6291d: Add `spacing: 'dedent'`, which keeps line breaks like `'preserve'` does, but removes the common indentation and the blank lines around the description.
+- c9403e4: `rewireSource` and `rewireSpecs` now account for added and removed lines and tags. Before, `rewireSource` left `undefined` in place of a removed line, and `rewireSpecs` ignored removed lines and could drop existing ones when a line was added.
+- a21539e: `stringify` accepts an array of `Line` items in addition to `Block`, so selected tags can be written.
+- 2e73890: Export the `Options` type and add type declarations for CommonJS consumers that use `node16` or `nodenext` module resolution.
+
+### Patch Changes
+
+- 97d7d4d: Remove the extra line break from the last tag description when `spacing: 'preserve'` is used with custom `markers`.
+- d09bdf7: Accept a name in single quotes or backticks that contains an unpaired bracket, e.g. `` @defaultValue `[` ``.
+- 475c4fd: Fix `spacing` set to a function: it applies to descriptions only and does not throw for tags with a type. The `Options` type accepts it too.
+
 ## 1.4.12
 
 ### Patch Changes
