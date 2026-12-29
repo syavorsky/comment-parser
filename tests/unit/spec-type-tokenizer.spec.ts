@@ -263,3 +263,17 @@ test.each([
   const tokenized = tokenize(spec);
   expect(tokenized.type).toEqual(type);
 });
+
+test.each([
+  ["'{' | '}'", "{'{' | '}'} brace"],
+  ['{a: "}"}', '{{a: "}"}} brace'],
+  ["don't", "{don't} it's text"],
+])('braces in string literals: %s', (type, description) => {
+  const spec = seedSpec({
+    source: [{ number: 1, source: '...', tokens: seedTokens({ description }) }],
+  });
+
+  const tokenized = tokenize(spec);
+  expect(tokenized.type).toEqual(type);
+  expect(tokenized.problems).toEqual([]);
+});
