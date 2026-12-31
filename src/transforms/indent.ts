@@ -1,6 +1,6 @@
 import { Transform } from './index.js';
 import { Block, Line } from '../primitives.js';
-import { rewireSource } from '../util.js';
+import transformSource from '../transform-source.js';
 
 const pull = (offset: number) => (str: string) => str.slice(offset);
 const push = (offset: number) => {
@@ -23,8 +23,8 @@ export default function indent(pos: number): Transform {
     tokens: { ...line.tokens, start: pad(line.tokens.start) },
   });
 
-  return ({ source, ...fields }: Block): Block => {
+  return (block: Block): Block => {
     shift = undefined;
-    return rewireSource({ ...fields, source: source.map(update) });
+    return transformSource(block, update);
   };
 }
