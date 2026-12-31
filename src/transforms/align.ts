@@ -1,6 +1,6 @@
 import { Transform } from './index.js';
 import { BlockMarkers, Block, Line, Markers } from '../primitives.js';
-import { rewireSource } from '../util.js';
+import transformSource from '../transform-source.js';
 
 interface Width {
   start: number;
@@ -106,9 +106,9 @@ export default function align(markers = Markers): Transform {
     return { ...line, tokens };
   }
 
-  return ({ source, ...fields }: Block): Block => {
-    w = source.reduce(getWidth(markers), { ...zeroWidth });
+  return (block: Block): Block => {
+    w = block.source.reduce(getWidth(markers), { ...zeroWidth });
     intoTags = false;
-    return rewireSource({ ...fields, source: source.map(update) });
+    return transformSource(block, update);
   };
 }

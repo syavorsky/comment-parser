@@ -1,6 +1,6 @@
 import { Transform } from './index.js';
 import { Block, Line } from '../primitives.js';
-import { rewireSource } from '../util.js';
+import transformSource from '../transform-source.js';
 
 const order = [
   'end',
@@ -26,6 +26,5 @@ export default function crlf(ending: Ending): Transform {
     };
   }
 
-  return ({ source, ...fields }: Block): Block =>
-    rewireSource({ ...fields, source: source.map(update) });
+  return (block: Block): Block => transformSource(block, update);
 }
