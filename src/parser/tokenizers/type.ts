@@ -49,9 +49,20 @@ export default function typeTokenizer(spacing: Spacing = 'compact'): Tokenizer {
       if (firstTypeIteration && tokens.description[0] !== '{') return spec;
       firstTypeIteration = false;
 
-      for (const ch of tokens.description) {
-        if (ch === '{') curlies++;
-        if (ch === '}') curlies--;
+      // braces inside a string literal type, as in {'{' | '}'}, are not counted
+      let stringEnd = -1;
+      for (let i = 0; i < tokens.description.length; i++) {
+        const ch = tokens.description[i];
+        if (i > stringEnd) {
+          if (ch === '{') curlies++;
+          if (ch === '}') curlies--;
+          if (
+            (ch === '"' || ch === "'") &&
+            /(^|=>|[{|&<([,:=?])\s*$/.test(type)
+          ) {
+            stringEnd = tokens.description.indexOf(ch, i + 1);
+          }
+        }
         type += ch;
         if (curlies === 0) break;
       }
