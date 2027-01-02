@@ -56,7 +56,10 @@ export default function typeTokenizer(spacing: Spacing = 'compact'): Tokenizer {
         if (i > stringEnd) {
           if (ch === '{') curlies++;
           if (ch === '}') curlies--;
-          if ((ch === '"' || ch === "'") && /[{|&<([,:=?]\s*$/.test(type)) {
+          if (
+            (ch === '"' || ch === "'") &&
+            /(^|=>|[{|&<([,:=?])\s*$/.test(type)
+          ) {
             stringEnd = tokens.description.indexOf(ch, i + 1);
           }
         }

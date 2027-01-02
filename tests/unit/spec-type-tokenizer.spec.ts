@@ -1,3 +1,4 @@
+import { parse } from '../../src/index.js';
 import typeTokenizer, { Joiner } from '../../src/parser/tokenizers/type.js';
 import { seedTokens, seedSpec } from '../../src/util.js';
 
@@ -276,4 +277,14 @@ test.each([
   const tokenized = tokenize(spec);
   expect(tokenized.type).toEqual(type);
   expect(tokenized.problems).toEqual([]);
+});
+
+test.each([
+  ["/**\n * @param {\n *   '{'\n * } q text\n */", "'{'", 'q'],
+  ["/** @param {() => '{'} cb text */", "() => '{'", 'cb'],
+  ["/** @param {() => '}'} cb text */", "() => '}'", 'cb'],
+])('braces in a wrapped or return type: %s', (source, type, name) => {
+  const [block] = parse(source);
+  expect(block.problems).toEqual([]);
+  expect(block.tags).toMatchObject([{ type, name, description: 'text' }]);
 });
